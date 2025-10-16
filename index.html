@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>神達控股案例互動分析平台</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft JhengHei', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #dee2e6;
+            overflow-x: auto;
+        }
+
+        .tab {
+            padding: 18px 30px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-size: 1em;
+            font-weight: 600;
+            color: #495057;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+            white-space: nowrap;
+        }
+
+        .tab:hover {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            background: white;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.4s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 時間軸模組 */
+        .timeline-container {
+            margin: 30px 0;
+        }
+
+        .year-selector {
+            margin: 20px 0;
+        }
+
+        .year-slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            outline: none;
+            -webkit-appearance: none;
+            background: linear-gradient(to right, #667eea, #764ba2);
+        }
+
+        .year-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .year-display {
+            text-align: center;
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+            margin: 20px 0;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 25px;
+            border-radius: 15px;
+            color: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: transform 0.3s;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .metric-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .metric-value {
+            font-size: 2.2em;
+            font-weight: bold;
+        }
+
+        .metric-unit {
+            font-size: 0.8em;
+            opacity: 0.8;
+        }
+
+        /* 圖表容器 */
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin: 30px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+        }
+
+        /* 決策模擬器 */
+        .scenario-card {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            margin: 20px 0;
+            border-left: 5px solid #667eea;
+        }
+
+        .scenario-card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .decision-options {
+            margin: 20px 0;
+        }
+
+        .option-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            background: white;
+            border: 2px solid #dee2e6;
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        .option-btn:hover {
+            border-color: #667eea;
+            background: #f0f3ff;
+            transform: translateX(5px);
+        }
+
+        .option-btn.selected {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .result-box {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border: 2px solid #28a745;
+            display: none;
+        }
+
+        .result-box.show {
+            display: block;
+            animation: slideDown 0.4s;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 組織架構 */
+        .org-chart {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            margin: 20px 0;
+        }
+
+        .org-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 40px;
+            border-radius: 10px;
+            margin: 10px;
+            text-align: center;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .org-level {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .connector {
+            width: 2px;
+            height: 30px;
+            background: #667eea;
+            margin: 0 auto;
+        }
+
+        /* 比較功能 */
+        .compare-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin: 20px 0;
+        }
+
+        .compare-card {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+        }
+
+        .compare-card h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 1em;
+            margin-bottom: 20px;
+        }
+
+        /* 響應式設計 */
+        @media (max-width: 768px) {
+            .compare-section {
+                grid-template-columns: 1fr;
+            }
+            
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 1.8em;
+            }
+        }
+
+        .highlight {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #ffc107;
+            margin: 20px 0;
+        }
+
+        .info-icon {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            background: #667eea;
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 20px;
+            font-size: 0.8em;
+            cursor: help;
+            margin-left: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 神達控股案例互動分析平台</h1>
+            <p>探索企業轉型之路：從神達電腦到神達控股（2008-2023）</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab(0)">🕐 時光機</button>
+            <button class="tab" onclick="switchTab(1)">📈 財務分析</button>
+            <button class="tab" onclick="switchTab(2)">🎯 決策模擬</button>
+            <button class="tab" onclick="switchTab(3)">🏢 組織演變</button>
+            <button class="tab" onclick="switchTab(4)">⚖️ 年度比較</button>
+        </div>
+
+        <div class="content">
+            <!-- Tab 1: 時光機 -->
+            <div class="tab-content active">
+                <h2>📅 神達時光機：拖動滑桿查看歷年數據</h2>
+                
+                <div class="timeline-container">
+                    <div class="year-selector">
+                        <input type="range" min="2008" max="2023" value="2013" class="year-slider" id="yearSlider" oninput="updateYear(this.value)">
+                    </div>
+                    <div class="year-display" id="yearDisplay">2013 年</div>
+                    <div id="eventBox" class="highlight"></div>
+                </div>
+
+                <div class="metrics-grid" id="metricsGrid">
+                    <!-- 動態生成 -->
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="timelineChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Tab 2: 財務分析 -->
+            <div class="tab-content">
+                <h2>📊 財務績效深度分析</h2>
+                
+                <div class="chart-container">
+                    <canvas id="profitChart"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="dupontChart"></canvas>
+                </div>
+
+                <div class="highlight">
+                    <strong>💡 關鍵洞察：</strong>
+                    <ul style="margin-left: 20px; margin-top: 10px;">
+                        <li>2013年轉型後，ROA從0.3%提升至平均6.5%</li>
+                        <li>2021年ROA達到高峰17.93%，主要來自投資收益與權益法認列</li>
+                        <li>資產週轉率下降反映商業模式從營運轉向投資控股</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Tab 3: 決策模擬 -->
+            <div class="tab-content">
+                <h2>🎮 2012年董事會決策模擬</h2>
+                <p>情境：你是神達董事會成員，面對2010年虧損與產業變革，你會如何決策？</p>
+
+                <div class="scenario-card">
+                    <h3>決策議題：神達應該如何轉型？</h3>
+                    <p><strong>背景資料：</strong></p>
+                    <ul style="margin-left: 20px; margin-top: 10px;">
+                        <li>2010年虧損8.24億元</li>
+                        <li>ROE僅0.83% (2011年)</li>
+                        <li>PC產業面臨智慧型手機衝擊</li>
+                        <li>三大事業群：雲端運算、行動通訊、企業電子</li>
+                    </ul>
+
+                    <div class="decision-options">
+                        <button class="option-btn" onclick="selectOption(0, this)">
+                            <strong>方案A：維持現狀</strong><br>
+                            保持單一公司結構，透過內部調整優化
+                        </button>
+                        <button class="option-btn" onclick="selectOption(1, this)">
+                            <strong>方案B：事業部制改革</strong><br>
+                            強化事業部獨立性，但維持在同一法人下
+                        </button>
+                        <button class="option-btn" onclick="selectOption(2, this)">
+                            <strong>方案C：轉型控股公司（神達實際選擇）</strong><br>
+                            100%股權轉換，逐步分割事業群為獨立子公司
+                        </button>
+                        <button class="option-btn" onclick="selectOption(3, this)">
+                            <strong>方案D：部分控股+釋股</strong><br>
+                            轉型控股但釋出部分股權給專業經理人或策略投資者
+                        </button>
+                    </div>
+
+                    <div class="result-box" id="resultBox"></div>
+                </div>
+            </div>
+
+            <!-- Tab 4: 組織演變 -->
+            <div class="tab-content">
+                <h2>🏗️ 組織架構演變歷程</h2>
+                
+                <div style="margin: 20px 0;">
+                    <label for="orgYear"><strong>選擇年份：</strong></label>
+                    <select id="orgYear" onchange="updateOrgChart(this.value)">
+                        <option value="2012">2012年（轉型前）</option>
+                        <option value="2013" selected>2013年（股權轉換）</option>
+                        <option value="2014">2014年（第一次分割）</option>
+                        <option value="2018">2018年（第二次分割）</option>
+                        <option value="2021">2021年（神基轉型）</option>
+                    </select>
+                </div>
+
+                <div class="org-chart" id="orgChart">
+                    <!-- 動態生成 -->
+                </div>
+            </div>
+
+            <!-- Tab 5: 年度比較 -->
+            <div class="tab-content">
+                <h2>⚖️ 雙年度績效比較</h2>
+                
+                <div class="compare-section">
+                    <div class="compare-card">
+                        <h3>年度 A</h3>
+                        <select id="yearA" onchange="updateComparison()">
+                            <option value="2008">2008</option>
+                            <option value="2009">2009</option>
+                            <option value="2010">2010</option>
+                            <option value="2011">2011</option>
+                            <option value="2012" selected>2012 (轉型前)</option>
+                            <option value="2013">2013</option>
+                            <option value="2014">2014</option>
+                            <option value="2015">2015</option>
+                            <option value="2016">2016</option>
+                            <option value="2017">2017</option>
+                            <option value="2018">2018</option>
+                            <option value="2019">2019</option>
+                            <option value="2020">2020</option>
+                            <option value="2021">2021</option>
+                            <option value="2022">2022</option>
+                            <option value="2023">2023</option>
+                        </select>
+                        <div id="metricsA"></div>
+                    </div>
+
+                    <div class="compare-card">
+                        <h3>年度 B</h3>
+                        <select id="yearB" onchange="updateComparison()">
+                            <option value="2008">2008</option>
+                            <option value="2009">2009</option>
+                            <option value="2010">2010</option>
+                            <option value="2011">2011</option>
+                            <option value="2012">2012</option>
+                            <option value="2013">2013</option>
+                            <option value="2014">2014</option>
+                            <option value="2015">2015</option>
+                            <option value="2016">2016</option>
+                            <option value="2017">2017</option>
+                            <option value="2018">2018</option>
+                            <option value="2019">2019</option>
+                            <option value="2020">2020</option>
+                            <option value="2021" selected>2021 (高峰)</option>
+                            <option value="2022">2022</option>
+                            <option value="2023">2023</option>
+                        </select>
+                        <div id="metricsB"></div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="compareChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 財務數據庫
+        const financialData = {
+            2008: { sales: 64429848, roa: 0.57, roe: 0.95, npm: 0.45, turnover: 1.27, leverage: 0.41 },
+            2009: { sales: 63261480, roa: 0.91, roe: 1.51, npm: 0.73, turnover: 1.25, leverage: 0.41 },
+            2010: { sales: 46304150, roa: -1.63, roe: -2.71, npm: -1.78, turnover: 0.91, leverage: 0.43 },
+            2011: { sales: 55914955, roa: 0.50, roe: 0.83, npm: 0.45, turnover: 1.10, leverage: 0.41 },
+            2012: { sales: 44507809, roa: 1.17, roe: 1.94, npm: 1.33, turnover: 0.88, leverage: 0.31 },
+            2013: { sales: 11896934, roa: 1.33, roe: 1.89, npm: 4.79, turnover: 0.90, leverage: 30.73 },
+            2014: { sales: 42060342, roa: 1.71, roe: 2.42, npm: 1.80, turnover: 0.91, leverage: 33.3 },
+            2015: { sales: 50054765, roa: 3.81, roe: 5.33, npm: 3.50, turnover: 1.07, leverage: 25.7 },
+            2016: { sales: 48341745, roa: 5.74, roe: 7.98, npm: 5.62, turnover: 1.01, leverage: 31.05 },
+            2017: { sales: 48760514, roa: 5.36, roe: 7.45, npm: 5.29, turnover: 1.00, leverage: 26.35 },
+            2018: { sales: 30751819, roa: 6.94, roe: 9.08, npm: 10.71, turnover: 0.64, leverage: 21.31 },
+            2019: { sales: 35831960, roa: 5.45, roe: 7.17, npm: 7.74, turnover: 0.69, leverage: 28.61 },
+            2020: { sales: 41145756, roa: 5.14, roe: 6.92, npm: 6.92, turnover: 0.73, leverage: 25.2 },
+            2021: { sales: 42185771, roa: 17.93, roe: 25.08, npm: 28.35, turnover: 0.63, leverage: 31.09 },
+            2022: { sales: 47832957, roa: 11.59, roe: 16.41, npm: 19.43, turnover: 0.59, leverage: 29.08 },
+            2023: { sales: 35536013, roa: 2.17, roe: 2.92, npm: 5.02, turnover: 0.40, leverage: 30.78 }
+        };
+
+        const events = {
+            2008: "神達電腦營運中，為竹科首批進駐公司",
+            2010: "⚠️ 關鍵年：虧損8.24億元，面臨轉型壓力",
+            2012: "轉型前夕：ROE僅1.94%，產業面臨巨變",
+            2013: "🎯 重大轉型：9月12日100%股權轉換成立神達投控",
+            2014: "📌 第一次分割：雲端運算事業群分割為神雲科技",
+            2018: "📌 第二次分割：行動通訊事業群分割為神達數位",
+            2021: "⭐ 獲利高峰：ROA達17.93%，主要來自投資收益",
+            2023: "現況：ROA降至2.17%，需關注後續發展"
+        };
+
+        let currentYear = 2013;
+        let timelineChart, profitChart, dupontChart, compareChart;
+
+        // 切換標籤
+        function switchTab(index) {
+            const tabs = document.querySelectorAll('.tab');
+            const contents = document.querySelectorAll('.tab-content');
+            
+            tabs.forEach(t => t.classList.remove('active'));
+            contents.forEach(c => c.classList.remove('active'));
+            
+            tabs[index].classList.add('active');
+            contents[index].classList.add('active');
+
+            // 初始化圖表
+            if (index === 1 && !profitChart) {
+                initProfitCharts();
+            } else if (index === 4 && !compareChart) {
+                updateComparison();
+            }
+        }
+
+        // 更新年份
+        function updateYear(year) {
+            currentYear = parseInt(year);
+            document.getElementById('yearDisplay').textContent = year + ' 年';
+            
+            const data = financialData[year];
+            const event = events[year] || '持續營運中';
+            
+            document.getElementById('eventBox').innerHTML = `<strong>📌 ${year}年重要事件：</strong> ${event}`;
+            
+            // 更新指標卡片
+            const metricsGrid = document.getElementById('metricsGrid');
+            metricsGrid.innerHTML = `
+                <div class="metric-card">
+                    <div class="metric-label">營業收入</div>
+                    <div class="metric-value">${(data.sales / 100000).toFixed(0)}<span class="metric-unit">億元</span></div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">資產報酬率 (ROA)</div>
+                    <div class="metric-value">${data.roa.toFixed(2)}<span class="metric-unit">%</span></div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">股東權益報酬率 (ROE)</div>
+                    <div class="metric-value">${data.roe.toFixed(2)}<span class="metric-unit">%</span></div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">淨利率</div>
+                    <div class="metric-value">${data.npm.toFixed(2)}<span class="metric-unit">%</span></div>
+                </div>
+            `;
+
+            updateTimelineChart();
+        }
+
+        // 初始化時間軸圖表
+        function updateTimelineChart() {
+            const ctx = document.getElementById('timelineChart');
+            const years = Object.keys(financialData);
+            const currentIndex = years.indexOf(currentYear.toString());
+            
+            const roaData = years.map(y => financialData[y].roa);
+            const roeData = years.map(y => financialData[y].roe);
+            
+            if (timelineChart) {
+                timelineChart.destroy();
+            }
+
+            timelineChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: years,
+                    datasets: [
+                        {
+                            label: 'ROA (%)',
+                            data: roaData,
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            borderWidth: 3,
+                            pointRadius: years.map((y, i) => i === currentIndex ? 8 : 4),
+                            pointBackgroundColor: years.map((y, i) => i === currentIndex ? '#ff6b6b' : '#667eea')
+                        },
+                        {
+                            label: 'ROE (%)',
+                            data: roeData,
+                            borderColor: '#764ba2',
+                            backgroundColor: 'rgba(118, 75, 162, 0.1)',
+                            borderWidth: 3,
+                            pointRadius: years.map((y, i) => i === currentIndex ? 8 : 4),
+                            pointBackgroundColor: years.map((y, i) => i === currentIndex ? '#ff6b6b' : '#764ba2')
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: '獲利能力趨勢（紅點為當前選擇年份）',
+                            font: { size: 16 }
+                        },
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            title: {
+                                display: true,
+                                text: '百分比 (%)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 初始化獲利圖表
+        function initProfitCharts() {
+            const years = Object.keys(financialData);
+            const roaData = years.map(y => financialData[y].roa);
+            const roeData = years.map(y => financialData[y].roe);
+            const npmData = years.map(y => financialData[y].npm);
+
+            // 獲利能力圖表
+            const ctx1 = document.getElementById('profitChart');
+            profitChart = new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: years,
+                    datasets: [
+                        {
+                            label: 'ROA (%)',
+                            data: roaData,
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            borderWidth: 3,
+                            fill: true
+                        },
+                        {
+                            label: 'ROE (%)',
+                            data: roeData,
+                            borderColor: '#764ba2',
+                            backgroundColor: 'rgba(118, 75, 162, 0.1)',
+                            borderWidth: 3,
+                            fill: true
+                        },
+                        {
+                            label: '淨利率 (%)',
+                            data: npmData,
+                            borderColor: '#f093fb',
+                            backgroundColor: 'rgba(240, 147, 251, 0.1)',
+                            borderWidth: 3,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: '獲利能力完整趨勢（2008-2023）',
+                            font: { size: 18 }
+                        },
+                        annotation: {
+                            annotations: {
+                                line1: {
+                                    type: 'line',
+                                    xMin: '2013',
+                                    xMax: '2013',
+                                    borderColor: 'red',
+                                    borderWidth: 2,
+                                    borderDash: [5, 5],
+                                    label: {
+                                        content: '轉型',
+                                        enabled: true
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            title: {
+                                display: true,
+                                text: '百分比 (%)'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 杜邦分析圖表
+            const ctx2 = document.getElementById('dupontChart');
+            const turnoverData = years.map(y => financialData[y].turnover);
+            const leverageData = years.map(y => financialData[y].leverage);
+
+            dupontChart = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: years,
+                    datasets: [
+                        {
+                            label: '總資產週轉率',
+                            data: turnoverData,
+                            backgroundColor: 'rgba(102, 126, 234, 0.7)',
+                            borderColor: '#667eea',
+                            borderWidth: 2
+                        },
+                        {
+                            label: '負債比率 (%)',
+                            data: leverageData,
+                            backgroundColor: 'rgba(118, 75, 162, 0.7)',
+                            borderColor: '#764ba2',
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: '杜邦分析：效率與財務結構',
+                            font: { size: 18 }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            title: {
+                                display: true,
+                                text: '倍數 / 百分比'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 決策選項
+        const decisions = [
+            {
+                title: "方案A：維持現狀",
+                result: "❌ 風險分析：繼續虧損機率高，無法解決根本問題。2013年後若維持現狀，可能錯失轉型時機。",
+                impact: "預期結果：ROE持續低迷，可能面臨更大虧損"
+            },
+            {
+                title: "方案B：事業部制改革",
+                result: "⚠️ 風險分析：治標不治本，仍無法達到法律風險隔離與靈活資本運作。",
+                impact: "預期結果：小幅改善但效果有限，無法達到神達實際轉型後的成果"
+            },
+            {
+                title: "方案C：轉型控股公司",
+                result: "✅ 神達實際選擇！結果：ROA從0.3%提升至平均6.5%，2021年達到17.93%高峰。成功實現專業分工與風險隔離。",
+                impact: "實際成效：大幅提升獲利能力、治理結構優化、策略靈活性提升"
+            },
+            {
+                title: "方案D：部分控股+釋股",
+                result: "⚡ 混合方案：可引進外部資源，但初期釋股可能面臨控制權稀釋風險。適合資金需求較大的情境。",
+                impact: "可能結果：獲得資金與專業人才，但需平衡控制權與靈活性"
+            }
+        ];
+
+        function selectOption(index, btn) {
+            // 移除其他選項的選中狀態
+            document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+
+            // 顯示結果
+            const resultBox = document.getElementById('resultBox');
+            const decision = decisions[index];
+            resultBox.innerHTML = `
+                <h3 style="color: #667eea; margin-bottom: 15px;">${decision.title}</h3>
+                <p style="font-size: 1.1em; margin-bottom: 10px;"><strong>${decision.result}</strong></p>
+                <p style="color: #666;">${decision.impact}</p>
+            `;
+            resultBox.classList.add('show');
+        }
+
+        // 組織架構
+        const orgStructures = {
+            2012: `
+                <div class="org-box">神達電腦（單一公司）</div>
+                <div class="connector"></div>
+                <div class="org-level">
+                    <div class="org-box" style="background: #6c757d;">雲端運算事業群</div>
+                    <div class="org-box" style="background: #6c757d;">行動通訊事業群</div>
+                    <div class="org-box" style="background: #6c757d;">企業電子事業群</div>
+                </div>
+                <p style="text-align: center; margin-top: 20px; color: #666;">傳統事業部制，三大事業群在同一法人下</p>
+            `,
+            2013: `
+                <div class="org-box">神達投控（100%持股）</div>
+                <div class="connector"></div>
+                <div class="org-box">神達電腦</div>
+                <div class="connector"></div>
+                <div class="org-level">
+                    <div class="org-box" style="background: #6c757d;">神達電腦旗下子公司</div>
+                </div>
+                <p style="text-align: center; margin-top: 20px; color: #666;">2013年9月12日：股權轉換成立神達投控</p>
+            `,
+            2014: `
+                <div class="org-box">神達投控</div>
+                <div class="connector"></div>
+                <div class="org-level">
+                    <div>
+                        <div class="org-box">神達電腦 (100%)</div>
+                        <div class="connector"></div>
+                        <div class="org-box" style="background: #6c757d; font-size: 0.9em;">神達電腦旗下子公司</div>
+                    </div>
+                    <div>
+                        <div class="org-box">神雲科技 (100%)</div>
+                        <div class="connector"></div>
+                        <div class="org-box" style="background: #6c757d; font-size: 0.9em;">神雲科技旗下子公司</div>
+                    </div>
+                </div>
+                <p style="text-align: center; margin-top: 20px; color: #666;">2014年9月1日：第一次分割，雲端運算事業群獨立為神雲科技</p>
+            `,
+            2018: `
+                <div class="org-box">神達投控</div>
+                <div class="connector"></div>
+                <div class="org-level">
+                    <div>
+                        <div class="org-box">神達電腦 (100%)</div>
+                        <div class="connector"></div>
+                        <div class="org-box" style="background: #6c757d; font-size: 0.9em;">旗下子公司</div>
+                    </div>
+                    <div>
+                        <div class="org-box">神雲科技 (100%)</div>
+                        <div class="connector"></div>
+                        <div class="org-box" style="background: #6c757d; font-size: 0.9em;">旗下子公司</div>
+                    </div>
+                    <div>
+                        <div class="org-box">神達數位 (97.17%)</div>
+                        <div class="connector"></div>
+                        <div class="org-box" style="background: #6c757d; font-size: 0.9em;">旗下子公司</div>
+                    </div>
+                </div>
+                <p style="text-align: center; margin-top: 20px; color: #666;">2018年：第二次分割，行動通訊事業群獨立為神達數位</p>
+            `,
+            2021: `
+                <div class="org-box">神達控股</div>
+                <div class="connector"></div>
+                <div class="org-level">
+                    <div>
+                        <div class="org-box">神達電腦 (100%)</div>
+                        <div class="connector"></div>
+                        <div class="org-box" style="background: #6c757d; font-size: 0.8em;">智能技術與後勤</div>
+                    </div>
+                    <div>
+                        <div class="org-box">神雲科技 (100%)</div>
+                        <div class="connector"></div>
+                        <div class="org-box" style="background: #6c757d; font-size: 0.8em;">伺服器平台</div>
+                    </div>
+                    <div>
+                        <div class="org-box">神達數位 (100%)</div>
+                        <div class="connector"></div>
+                        <div class="org-box" style="background: #6c757d; font-size: 0.8em;">Edge AI解決方案</div>
+                    </div>
+                </div>
+                <div style="margin-top: 30px; padding: 15px; background: #fff3cd; border-radius: 8px;">
+                    <strong>神基科技投資（31.86%）</strong><br>
+                    2021年神基科技也轉型為投控公司，分割出強固型事業與能源事業
+                </div>
+                <p style="text-align: center; margin-top: 20px; color: #666;">完整控股架構形成：三大100%子公司 + 重要轉投資</p>
+            `
+        };
+
+        function updateOrgChart(year) {
+            document.getElementById('orgChart').innerHTML = orgStructures[year];
+        }
+
+        // 年度比較
+        function updateComparison() {
+            const yearA = document.getElementById('yearA').value;
+            const yearB = document.getElementById('yearB').value;
+            
+            const dataA = financialData[yearA];
+            const dataB = financialData[yearB];
+
+            // 顯示指標
+            document.getElementById('metricsA').innerHTML = generateMetricsHTML(dataA, yearA);
+            document.getElementById('metricsB').innerHTML = generateMetricsHTML(dataB, yearB);
+
+            // 更新比較圖表
+            updateCompareChart(yearA, yearB, dataA, dataB);
+        }
+
+        function generateMetricsHTML(data, year) {
+            return `
+                <div style="background: white; padding: 15px; border-radius: 10px; margin: 10px 0;">
+                    <p><strong>ROA:</strong> ${data.roa.toFixed(2)}%</p>
+                    <p><strong>ROE:</strong> ${data.roe.toFixed(2)}%</p>
+                    <p><strong>淨利率:</strong> ${data.npm.toFixed(2)}%</p>
+                    <p><strong>週轉率:</strong> ${data.turnover.toFixed(2)}倍</p>
+                    <p><strong>負債比:</strong> ${data.leverage.toFixed(2)}%</p>
+                </div>
+            `;
+        }
+
+        function updateCompareChart(yearA, yearB, dataA, dataB) {
+            const ctx = document.getElementById('compareChart');
+            
+            if (compareChart) {
+                compareChart.destroy();
+            }
+
+            compareChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['ROA', 'ROE', '淨利率', '週轉率×10', '(100-負債比)'],
+                    datasets: [
+                        {
+                            label: yearA + '年',
+                            data: [dataA.roa, dataA.roe, dataA.npm, dataA.turnover * 10, 100 - dataA.leverage],
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.2)',
+                            borderWidth: 2
+                        },
+                        {
+                            label: yearB + '年',
+                            data: [dataB.roa, dataB.roe, dataB.npm, dataB.turnover * 10, 100 - dataB.leverage],
+                            borderColor: '#764ba2',
+                            backgroundColor: 'rgba(118, 75, 162, 0.2)',
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: '雷達圖比較（數值越大越好）',
+                            font: { size: 16 }
+                        }
+                    },
+                    scales: {
+                        r: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // 初始化
+        window.onload = function() {
+            updateYear(2013);
+            updateOrgChart('2013');
+            updateComparison();
+        };
+    </script>
+</body>
+</html>
